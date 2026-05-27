@@ -1,0 +1,155 @@
+#include <iostream>
+#include <queue>
+#include <map>
+#include <string>
+
+using namespace std;
+
+struct Node
+{
+    char symbol;
+    int freq;
+
+    Node* left;
+    Node* right;
+
+    Node(char s, int f)
+    {
+        symbol = s;
+        freq = f;
+
+        left = nullptr;
+        right = nullptr;
+    }
+};
+
+struct Compare
+{
+    bool operator()(Node* a, Node* b)
+    {
+        return a->freq > b->freq;
+    }
+};
+
+void makeCodes(Node* root, string code, map<char, string>& codes)
+{
+    if (root == nullptr)
+    {
+        return;
+    }
+
+    if (root->left == nullptr && root->right == nullptr)
+    {
+        codes[root->symbol] = code;
+    }
+
+    makeCodes(root->left, code + "0", codes);
+    makeCodes(root->right, code + "1", codes);
+}
+
+Node* makeTree(string text)
+{
+    map<char, int> count;
+
+    for (char c : text)
+    {
+        count[c]++;
+    }
+
+    priority_queue<Node*, vector<Node*>, Compare> q;
+
+    for (auto x : count)
+    {
+        q.push(new Node(x.first, x.second));
+    }
+
+    while (q.size() > 1)
+    {
+        Node* left = q.top();
+        q.pop();
+
+        Node* right = q.top();
+        q.pop();
+
+        Node* temp = new Node('\0', left->freq + right->freq);
+
+        temp->left = left;
+        temp->right = right;
+
+        q.push(temp);
+    }
+
+    return q.top();
+}
+
+string encode(string text, map<char, string>& codes)
+{
+    string result = "";
+
+    for (char c : text)
+    {
+        result += codes[c];
+    }
+
+    return result;
+}
+
+string decode(string encoded, Node* root)
+{
+    string result = "";
+
+    Node* current = root;
+
+    for (char bit : encoded)
+    {
+        if (bit == '0')
+        {
+            current = current->left;
+        }
+        else
+        {
+            current = current->right;
+        }
+
+        if (current->left == nullptr && current->right == nullptr)
+        {
+            result += current->symbol;
+            current = root;
+        }
+    }
+
+    return result;
+}
+
+int main()
+{
+    string text;
+
+    cout << "Enter text: ";
+    cin >> text;
+
+    Node* root = makeTree(text);
+
+    map<char, string> codes;
+
+    makeCodes(root, "", codes);
+
+    cout << "\nCodes:\n";
+
+    for (auto x : codes)
+    {
+        cout << x.first << " : " << x.second << endl;
+    }
+
+    string encoded = encode(text, codes);
+
+    cout << "\nEncoded text:\n";
+    cout << encoded << endl;
+
+    string decoded = decode(encoded, root);
+
+    cout << "\nDecoded text:\n";
+    cout << decoded << endl;
+
+    return 0;
+}
